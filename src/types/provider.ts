@@ -5,6 +5,7 @@ import type { CacheTtlPreference } from "./cache";
 export type ProviderType =
   | "claude"
   | "claude-auth"
+  | "claude-passthrough"
   | "codex"
   | "gemini"
   | "gemini-cli"

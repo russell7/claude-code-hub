@@ -29,6 +29,11 @@ export const PROVIDER_TYPE_CONFIG: Record<
     iconColor: "text-purple-600",
     bgColor: "bg-purple-500/15",
   },
+  "claude-passthrough": {
+    icon: AnthropicOrangeAvatar,
+    iconColor: "text-teal-600",
+    bgColor: "bg-teal-500/15",
+  },
   codex: {
     icon: OpenAI, // OpenAI 无文字版本（默认 Mono）
     iconColor: "text-blue-600",
@@ -61,7 +66,11 @@ export function getAllProviderTypes(): ProviderType[] {
   return Object.keys(PROVIDER_TYPE_CONFIG) as ProviderType[];
 }
 
-const INTERNAL_PROVIDER_TYPES: ReadonlySet<ProviderType> = new Set(["claude-auth", "gemini-cli"]);
+const INTERNAL_PROVIDER_TYPES: ReadonlySet<ProviderType> = new Set([
+  "claude-auth",
+  "claude-passthrough",
+  "gemini-cli",
+]);
 
 export function getUserFacingProviderTypes(): ProviderType[] {
   return getAllProviderTypes().filter((type) => !INTERNAL_PROVIDER_TYPES.has(type));

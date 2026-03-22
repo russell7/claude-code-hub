@@ -22,6 +22,7 @@ import type { ClaudeTestBody, CodexTestBody, GeminiTestBody, OpenAITestBody } fr
 export const USER_AGENTS: Record<ProviderType, string> = {
   claude: "claude-cli/2.0.50 (external, cli)",
   "claude-auth": "claude-cli/2.0.50 (external, cli)",
+  "claude-passthrough": "claude-cli/2.0.50 (external, cli)",
   codex: "codex_cli_rs/0.63.0",
   "openai-compatible": "OpenAI/NodeJS/3.2.1",
   gemini: "GeminiCLI/v0.17.1 (darwin; arm64)",
@@ -177,6 +178,7 @@ export const GEMINI_TEST_HEADERS = {
 export const DEFAULT_MODELS: Record<ProviderType, string> = {
   claude: "claude-sonnet-4-5-20250929",
   "claude-auth": "claude-sonnet-4-5-20250929",
+  "claude-passthrough": "claude-sonnet-4-5-20250929",
   codex: "gpt-5-codex",
   "openai-compatible": "gpt-4o",
   gemini: "gemini-2.0-flash",
@@ -189,6 +191,7 @@ export const DEFAULT_MODELS: Record<ProviderType, string> = {
 export const DEFAULT_SUCCESS_CONTAINS: Record<ProviderType, string> = {
   claude: "pong",
   "claude-auth": "pong",
+  "claude-passthrough": "pong",
   codex: "pong",
   "openai-compatible": "pong",
   gemini: "pong",
@@ -201,6 +204,7 @@ export const DEFAULT_SUCCESS_CONTAINS: Record<ProviderType, string> = {
 export const API_ENDPOINTS: Record<ProviderType, string> = {
   claude: "/v1/messages",
   "claude-auth": "/v1/messages",
+  "claude-passthrough": "/v1/messages",
   codex: "/v1/responses",
   "openai-compatible": "/v1/chat/completions",
   gemini: "/v1beta/models/{model}:streamGenerateContent",
@@ -216,6 +220,7 @@ export function getTestBody(providerType: ProviderType, model?: string): Record<
   switch (providerType) {
     case "claude":
     case "claude-auth":
+    case "claude-passthrough":
       return { ...CLAUDE_TEST_BODY, model: targetModel };
 
     case "codex":
@@ -247,6 +252,7 @@ export function getTestHeaders(providerType: ProviderType, apiKey: string): Reco
 
   switch (providerType) {
     case "claude":
+    case "claude-passthrough":
       return {
         ...baseHeaders,
         ...CLAUDE_TEST_HEADERS,

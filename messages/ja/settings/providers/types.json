@@ -7,6 +7,10 @@
     "description": "Claude リレーサービス",
     "label": "Claude Auth"
   },
+  "claudePassthrough": {
+    "description": "認証のみ差し替える Anthropic パススルー",
+    "label": "Claude Passthrough"
+  },
   "codex": {
     "description": "Codex CLI API",
     "label": "Codex"

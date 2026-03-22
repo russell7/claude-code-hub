@@ -58,6 +58,7 @@ import type { ActionResult } from "./types";
 const ProviderTypeSchema = z.enum([
   "claude",
   "claude-auth",
+  "claude-passthrough",
   "codex",
   "gemini-cli",
   "gemini",

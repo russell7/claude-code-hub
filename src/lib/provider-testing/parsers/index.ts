@@ -26,6 +26,7 @@ export type ResponseParser = (body: string, contentType?: string) => ParsedRespo
 const parserRegistry: Record<ProviderType, ResponseParser> = {
   claude: parseAnthropicResponse,
   "claude-auth": parseAnthropicResponse,
+  "claude-passthrough": parseAnthropicResponse,
   codex: parseCodexResponse,
   "openai-compatible": parseOpenAIResponse,
   gemini: parseGeminiResponse,

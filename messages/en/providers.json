@@ -10,6 +10,10 @@
       "label": "Claude Auth",
       "description": "Claude Relay Service"
     },
+    "claudePassthrough": {
+      "label": "Claude Passthrough",
+      "description": "Anthropic passthrough with auth replacement only"
+    },
     "codex": {
       "label": "Codex",
       "description": "Codex CLI API"

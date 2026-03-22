@@ -68,6 +68,15 @@ function createGeminiProvider(providerType: "gemini" | "gemini-cli"): Provider {
   } as unknown as Provider;
 }
 
+function createClaudePassthroughProvider(): Provider {
+  return {
+    providerType: "claude-passthrough",
+    url: "https://api.anthropic.com/v1/messages",
+    key: "test-outbound-key",
+    preserveClientIp: false,
+  } as unknown as Provider;
+}
+
 describe("ProxyForwarder - buildHeaders User-Agent resolution", () => {
   it("应该优先使用过滤器修改的 user-agent（Codex provider）", () => {
     const session = createSession({
@@ -362,5 +371,48 @@ describe("ProxyForwarder - buildGeminiHeaders headers passthrough", () => {
     expect(resultHeaders.get("connection")).toBeNull();
     expect(resultHeaders.get("transfer-encoding")).toBeNull();
     expect(resultHeaders.get("content-length")).toBeNull();
+  });
+});
+
+describe("ProxyForwarder - buildPassthroughHeaders", () => {
+  it("应该仅替换鉴权和传输层头，保留原始 anthropic 与 user-agent 头", () => {
+    const session = createSession({
+      userAgent: "Original-UA/1.0",
+      headers: new Headers([
+        ["user-agent", "Original-UA/1.0"],
+        ["x-api-key", "client-key"],
+        ["authorization", "Bearer client-bearer"],
+        ["anthropic-version", "2023-06-01"],
+        ["anthropic-beta", "beta-flag"],
+        ["content-length", "123"],
+        ["transfer-encoding", "chunked"],
+        ["connection", "keep-alive"],
+      ]),
+    });
+
+    const provider = createClaudePassthroughProvider();
+    const { buildPassthroughHeaders } = ProxyForwarder as unknown as {
+      buildPassthroughHeaders: (
+        session: ProxySession,
+        provider: Provider,
+        baseUrl: string
+      ) => Headers;
+    };
+    const resultHeaders = buildPassthroughHeaders(
+      session,
+      provider,
+      "https://api.anthropic.com/v1/messages"
+    );
+
+    expect(resultHeaders.get("user-agent")).toBe("Original-UA/1.0");
+    expect(resultHeaders.get("anthropic-version")).toBe("2023-06-01");
+    expect(resultHeaders.get("anthropic-beta")).toBe("beta-flag");
+    expect(resultHeaders.get("x-api-key")).toBe("test-outbound-key");
+    expect(resultHeaders.get("authorization")).toBe("Bearer test-outbound-key");
+    expect(resultHeaders.get("host")).toBe("api.anthropic.com");
+    expect(resultHeaders.get("accept-encoding")).toBe("identity");
+    expect(resultHeaders.get("content-length")).toBeNull();
+    expect(resultHeaders.get("transfer-encoding")).toBeNull();
+    expect(resultHeaders.get("connection")).toBeNull();
   });
 });

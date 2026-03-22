@@ -126,7 +126,7 @@ function providerSupportsModel(provider: Provider, requestedModel: string): bool
  * 核心逻辑：确保客户端请求格式与供应商类型兼容，避免格式错配
  *
  * 映射关系：
- * - claude → claude | claude-auth
+ * - claude → claude | claude-auth | claude-passthrough
  * - response → codex
  * - openai → openai-compatible
  * - gemini → gemini
@@ -144,7 +144,11 @@ function checkFormatProviderTypeCompatibility(
 ): boolean {
   switch (format) {
     case "claude":
-      return providerType === "claude" || providerType === "claude-auth";
+      return (
+        providerType === "claude" ||
+        providerType === "claude-auth" ||
+        providerType === "claude-passthrough"
+      );
     case "response":
       return providerType === "codex";
     case "openai":
@@ -1215,7 +1219,9 @@ export class ProxyProviderResolver {
 
     // 将 providerType 映射为 decisionContext 允许的 targetType
     const targetType: "claude" | "codex" | "openai-compatible" | "gemini" | "gemini-cli" =
-      providerType === "claude-auth" ? "claude" : providerType;
+      providerType === "claude-auth" || providerType === "claude-passthrough"
+        ? "claude"
+        : providerType;
 
     if (typeFiltered.length === 0) {
       return {

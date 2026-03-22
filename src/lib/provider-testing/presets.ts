@@ -44,7 +44,7 @@ export const PRESETS: Record<string, PresetConfig> = {
   cc_base: {
     id: "cc_base",
     description: "Claude CLI base (haiku, fast)",
-    providerTypes: ["claude", "claude-auth"],
+    providerTypes: ["claude", "claude-auth", "claude-passthrough"],
     payload: ccBase,
     defaultSuccessContains: "isNewTopic",
     defaultModel: "claude-haiku-4-5-20251001",
@@ -52,7 +52,7 @@ export const PRESETS: Record<string, PresetConfig> = {
   cc_sonnet: {
     id: "cc_sonnet",
     description: "Claude CLI sonnet (with cache)",
-    providerTypes: ["claude", "claude-auth"],
+    providerTypes: ["claude", "claude-auth", "claude-passthrough"],
     payload: ccSonnet,
     defaultSuccessContains: "pong",
     defaultModel: "claude-sonnet-4-5-20250929",
@@ -60,7 +60,7 @@ export const PRESETS: Record<string, PresetConfig> = {
   public_cc_base: {
     id: "public_cc_base",
     description: "Public/Community Claude (thinking enabled)",
-    providerTypes: ["claude", "claude-auth"],
+    providerTypes: ["claude", "claude-auth", "claude-passthrough"],
     payload: publicCcBase,
     defaultSuccessContains: "pong",
     defaultModel: "claude-sonnet-4-5-20250929",
@@ -81,6 +81,7 @@ export const PRESETS: Record<string, PresetConfig> = {
 export const PRESET_MAPPING: Record<ProviderType, string[]> = {
   claude: ["cc_base", "cc_sonnet", "public_cc_base"],
   "claude-auth": ["cc_base", "cc_sonnet", "public_cc_base"],
+  "claude-passthrough": ["cc_base", "cc_sonnet", "public_cc_base"],
   codex: ["cx_base"],
   "openai-compatible": ["cx_base"],
   gemini: [], // Gemini uses its own format

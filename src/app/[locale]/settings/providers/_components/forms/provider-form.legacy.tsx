@@ -131,6 +131,8 @@ export function ProviderForm({
         return t("providerTypes.claude");
       case "claude-auth":
         return t("providerTypes.claudeAuth");
+      case "claude-passthrough":
+        return t("providerTypes.claudePassthrough");
       case "codex":
         return t("providerTypes.codex");
       case "gemini":
@@ -151,6 +153,19 @@ export function ProviderForm({
 
   // 获取初始数据源：编辑模式用 provider，创建模式用 cloneProvider（如果有）
   const sourceProvider = isEdit ? provider : cloneProvider;
+  const providerTypeOptions: ProviderType[] =
+    allowedProviderTypes ??
+    [
+      "claude",
+      "claude-auth",
+      "codex",
+      "gemini",
+      "gemini-cli",
+      "openai-compatible",
+      ...(sourceProvider?.providerType === "claude-passthrough"
+        ? (["claude-passthrough"] as const)
+        : []),
+    ];
 
   const [name, setName] = useState(
     isEdit
@@ -840,16 +855,7 @@ export function ProviderForm({
                       <SelectValue placeholder={t("sections.routing.providerType.placeholder")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {(
-                        allowedProviderTypes ?? [
-                          "claude",
-                          "claude-auth",
-                          "codex",
-                          "gemini",
-                          "gemini-cli",
-                          "openai-compatible",
-                        ]
-                      ).map((type) => {
+                      {providerTypeOptions.map((type) => {
                         const typeConfig = getProviderTypeConfig(type);
                         const TypeIcon = typeConfig.icon;
                         const label = renderProviderTypeLabel(type);
@@ -967,6 +973,7 @@ export function ProviderForm({
                       providerType as
                         | "claude"
                         | "claude-auth"
+                        | "claude-passthrough"
                         | "codex"
                         | "gemini"
                         | "gemini-cli"

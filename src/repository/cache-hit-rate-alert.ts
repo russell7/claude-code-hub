@@ -82,6 +82,7 @@ function normalizeTtlFallbackSeconds(config: CacheHitRateAlertQueryConfig): {
   const base: Record<ProviderType, number> = {
     claude: defaultSeconds,
     "claude-auth": defaultSeconds,
+    "claude-passthrough": defaultSeconds,
     codex: 600,
     gemini: defaultSeconds,
     "gemini-cli": defaultSeconds,

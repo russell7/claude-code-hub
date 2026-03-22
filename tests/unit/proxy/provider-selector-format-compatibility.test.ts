@@ -199,6 +199,31 @@ describe("ProxyProviderResolver.pickRandomProvider - format/providerType compati
     expect(mismatch).toBeDefined();
   });
 
+  test("claude format accepts claude-passthrough provider", async () => {
+    const ProxyProviderResolver = await setupResolverMocks();
+
+    const incompatible = createProvider(1, "codex");
+    const compatible = createProvider(2, "claude-passthrough");
+    const session = createSessionStub(
+      "claude",
+      [incompatible, compatible],
+      "claude-sonnet-4-20250514"
+    );
+
+    const { provider, context } = await (ProxyProviderResolver as any).pickRandomProvider(
+      session,
+      []
+    );
+
+    expect(provider?.id).toBe(2);
+    expect(provider?.providerType).toBe("claude-passthrough");
+
+    const mismatch = context.filteredProviders.find(
+      (fp: any) => fp.id === 1 && fp.reason === "format_type_mismatch"
+    );
+    expect(mismatch).toBeDefined();
+  });
+
   test("gemini format rejects claude provider, selects gemini", async () => {
     const ProxyProviderResolver = await setupResolverMocks();
 

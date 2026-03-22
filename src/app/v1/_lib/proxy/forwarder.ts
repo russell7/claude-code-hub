@@ -1054,7 +1054,8 @@ export class ProxyForwarder {
           // - 不计入熔断器、不触发供应商切换
           const isAnthropicProvider =
             currentProvider.providerType === "claude" ||
-            currentProvider.providerType === "claude-auth";
+            currentProvider.providerType === "claude-auth" ||
+            currentProvider.providerType === "claude-passthrough";
           const rectifierTrigger = isAnthropicProvider
             ? detectThinkingSignatureRectifierTrigger(errorMessage)
             : null;
@@ -1810,13 +1811,18 @@ export class ProxyForwarder {
 
     // 1M context: GA, no longer needs beta header. Just record if client sent the header.
     const isAnthropicProvider =
-      provider.providerType === "claude" || provider.providerType === "claude-auth";
+      provider.providerType === "claude" ||
+      provider.providerType === "claude-auth" ||
+      provider.providerType === "claude-passthrough";
     if (isAnthropicProvider && session.clientRequestsContext1m()) {
       session.setContext1mApplied(true);
     }
 
     // Apply model redirect (if configured) - skip for raw passthrough endpoints
-    if (!session.getEndpointPolicy().bypassForwarderPreprocessing) {
+    if (
+      provider.providerType !== "claude-passthrough" &&
+      !session.getEndpointPolicy().bypassForwarderPreprocessing
+    ) {
       const wasRedirected = ModelRedirector.apply(session, provider);
       if (wasRedirected) {
         logger.debug("ProxyForwarder: Model redirected", {
@@ -1983,6 +1989,57 @@ export class ProxyForwarder {
         originalPath: session.requestUrl.pathname,
         isStreaming,
         isApiKey,
+      });
+    } else if (provider.providerType === "claude-passthrough") {
+      const effectiveBaseUrl = baseUrl || provider.url;
+      proxyUrl = buildProxyUrl(effectiveBaseUrl, session.requestUrl);
+      processedHeaders = ProxyForwarder.buildPassthroughHeaders(
+        session,
+        provider,
+        effectiveBaseUrl
+      );
+
+      const actualHost = HeaderProcessor.extractHost(proxyUrl);
+      processedHeaders.set("host", actualHost);
+
+      if (session.sessionId) {
+        void SessionManager.storeSessionUpstreamRequestMeta(
+          session.sessionId,
+          { url: proxyUrl, method: session.method },
+          session.requestSequence
+        ).catch((err) => logger.error("Failed to store upstream request meta:", err));
+
+        void SessionManager.storeSessionRequestHeaders(
+          session.sessionId,
+          processedHeaders,
+          session.requestSequence
+        ).catch((err) => logger.error("Failed to store request headers:", err));
+      }
+
+      const hasBody = session.method !== "GET" && session.method !== "HEAD";
+      if (hasBody) {
+        if (session.request.buffer) {
+          requestBody = session.request.buffer;
+          session.forwardedRequestBody = session.request.log;
+        } else {
+          const bodyString = JSON.stringify(session.request.message ?? {});
+          requestBody = bodyString;
+          session.forwardedRequestBody = bodyString;
+        }
+
+        try {
+          isStreaming = (session.request.message as Record<string, unknown>).stream === true;
+        } catch {
+          isStreaming = false;
+        }
+      }
+
+      logger.debug("ProxyForwarder: Claude passthrough request", {
+        providerId: provider.id,
+        type: provider.providerType,
+        url: proxyUrl,
+        originalPath: session.requestUrl.pathname,
+        isStreaming,
       });
     } else {
       // --- STANDARD HANDLING ---
@@ -3726,6 +3783,24 @@ export class ProxyForwarder {
     });
 
     return headerProcessor.process(session.headers);
+  }
+
+  private static buildPassthroughHeaders(
+    session: ProxySession,
+    provider: NonNullable<typeof session.provider>,
+    baseUrl: string
+  ): Headers {
+    const outboundHeaders = new Headers(session.headers);
+    outboundHeaders.set("authorization", `Bearer ${provider.key}`);
+    outboundHeaders.set("x-api-key", provider.key);
+    outboundHeaders.set("host", HeaderProcessor.extractHost(baseUrl));
+    outboundHeaders.set("accept-encoding", "identity");
+
+    for (const header of OUTBOUND_TRANSPORT_HEADER_BLACKLIST) {
+      outboundHeaders.delete(header);
+    }
+
+    return outboundHeaders;
   }
 
   private static buildGeminiHeaders(

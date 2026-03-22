@@ -52,10 +52,16 @@ export function RoutingSection({ subSectionRefs }: RoutingSectionProps) {
     switch (type) {
       case "claude":
         return t("providerTypes.claude");
+      case "claude-auth":
+        return t("providerTypes.claudeAuth");
+      case "claude-passthrough":
+        return t("providerTypes.claudePassthrough");
       case "codex":
         return t("providerTypes.codex");
       case "gemini":
         return t("providerTypes.gemini");
+      case "gemini-cli":
+        return t("providerTypes.geminiCli");
       case "openai-compatible":
         return t("providerTypes.openaiCompatible");
       default:
@@ -72,7 +78,21 @@ export function RoutingSection({ subSectionRefs }: RoutingSectionProps) {
     dispatch({ type: "SET_GROUP_TAG", payload: nextTags });
   };
 
-  const providerTypes: ProviderType[] = ["claude", "codex", "gemini", "openai-compatible"];
+  const providerTypes: ProviderType[] = [
+    "claude",
+    "codex",
+    "gemini",
+    "openai-compatible",
+    ...(state.routing.providerType === "claude-auth"
+      ? (["claude-auth"] as const)
+      : []),
+    ...(state.routing.providerType === "claude-passthrough"
+      ? (["claude-passthrough"] as const)
+      : []),
+    ...(state.routing.providerType === "gemini-cli"
+      ? (["gemini-cli"] as const)
+      : []),
+  ];
   const allowedClients = state.routing.allowedClients;
   const blockedClients = state.routing.blockedClients;
   const hasAnyClientRestrictions = allowedClients.length > 0 || blockedClients.length > 0;

@@ -7,6 +7,10 @@
     "description": "Служба ретрансляции Claude",
     "label": "Claude Auth"
   },
+  "claudePassthrough": {
+    "description": "Прозрачный Anthropic-проброс только с заменой авторизации",
+    "label": "Claude Passthrough"
+  },
   "codex": {
     "description": "Codex CLI API",
     "label": "Codex"

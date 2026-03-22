@@ -6,6 +6,7 @@ import type { ProviderType } from "@/types/provider";
 const PROVIDER_TYPES: ProviderType[] = [
   "claude",
   "claude-auth",
+  "claude-passthrough",
   "codex",
   "gemini-cli",
   "gemini",

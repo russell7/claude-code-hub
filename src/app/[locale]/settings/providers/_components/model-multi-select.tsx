@@ -115,6 +115,7 @@ export function ModelMultiSelect({
     const typeMap: Record<string, string> = {
       claude: t("claude"),
       "claude-auth": t("claude"),
+      "claude-passthrough": t("claude"),
       codex: t("openai"),
       gemini: t("gemini"),
       "gemini-cli": t("gemini"),

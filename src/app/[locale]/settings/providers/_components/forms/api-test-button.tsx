@@ -39,6 +39,7 @@ const API_TEST_UI_CONFIG = {
 const providerTypeToApiFormat: Partial<Record<ProviderType, ApiFormat>> = {
   claude: "anthropic-messages",
   "claude-auth": "anthropic-messages",
+  "claude-passthrough": "anthropic-messages",
   codex: "openai-responses",
   "openai-compatible": "openai-chat",
   gemini: "gemini",
@@ -133,7 +134,12 @@ export function ApiTestButton({
   // Map API format to provider type (defined before useEffect that depends on it)
   const apiFormatToProviderType: Record<ApiFormat, ProviderType> = useMemo(
     () => ({
-      "anthropic-messages": providerType === "claude-auth" ? "claude-auth" : "claude",
+      "anthropic-messages":
+        providerType === "claude-auth"
+          ? "claude-auth"
+          : providerType === "claude-passthrough"
+            ? "claude-passthrough"
+            : "claude",
       "openai-chat": "openai-compatible",
       "openai-responses": "codex",
       gemini: providerType === "gemini-cli" ? "gemini-cli" : "gemini",

@@ -246,6 +246,7 @@ async function fetchModelsFromProvider(provider: Provider): Promise<FetchedModel
   const configMap: Record<Provider["providerType"], UpstreamFetchConfig> = {
     claude: UPSTREAM_CONFIGS.claude,
     "claude-auth": UPSTREAM_CONFIGS.claude,
+    "claude-passthrough": UPSTREAM_CONFIGS.claude,
     "openai-compatible": UPSTREAM_CONFIGS.openai,
     codex: UPSTREAM_CONFIGS.openai,
     gemini: UPSTREAM_CONFIGS.gemini,

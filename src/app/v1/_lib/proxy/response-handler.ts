@@ -687,7 +687,10 @@ async function finalizeDeferredStreamingFinalizationIfNeeded(
 export class ProxyResponseHandler {
   static async dispatch(session: ProxySession, response: Response): Promise<Response> {
     let fixedResponse = response;
-    if (!session.getEndpointPolicy().bypassResponseRectifier) {
+    const shouldBypassResponseRectifier =
+      session.getEndpointPolicy().bypassResponseRectifier ||
+      session.provider?.providerType === "claude-passthrough";
+    if (!shouldBypassResponseRectifier) {
       try {
         fixedResponse = await ResponseFixer.process(session, response);
       } catch (error) {

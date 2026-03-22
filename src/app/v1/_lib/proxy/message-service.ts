@@ -33,7 +33,9 @@ export class ProxyMessageService {
     }
 
     const isAnthropicProvider =
-      provider.providerType === "claude" || provider.providerType === "claude-auth";
+      provider.providerType === "claude" ||
+      provider.providerType === "claude-auth" ||
+      provider.providerType === "claude-passthrough";
     const hasAnthropicEffortAudit = session
       .getSpecialSettings()
       ?.some((setting) => setting.type === "anthropic_effort");

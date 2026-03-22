@@ -119,6 +119,10 @@ export function previewProxyUrls(baseUrl: string, providerType?: string): Record
       { key: "claudeMessages", path: "/v1/messages" },
       { key: "claudeCountTokens", path: "/v1/messages/count_tokens" },
     ],
+    "claude-passthrough": [
+      { key: "claudeMessages", path: "/v1/messages" },
+      { key: "claudeCountTokens", path: "/v1/messages/count_tokens" },
+    ],
     codex: [{ key: "codexResponses", path: "/v1/responses" }],
     "openai-compatible": [
       { key: "openaiChatCompletions", path: "/v1/chat/completions" },

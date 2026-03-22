@@ -10,6 +10,10 @@
       "label": "Claude Auth",
       "description": "Claude 中轉服務"
     },
+    "claudePassthrough": {
+      "label": "Claude 透明透傳",
+      "description": "僅替換驗證的 Anthropic 透明轉發"
+    },
     "codex": {
       "label": "Codex",
       "description": "Codex CLI API"

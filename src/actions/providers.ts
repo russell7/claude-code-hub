@@ -4594,7 +4594,7 @@ function buildSuccessResult(models: string[], logPrefix: string): FetchUpstreamM
  * 从上游服务商获取模型列表
  *
  * 支持的服务商类型：
- * - claude / claude-auth: 调用 /v1/models (Anthropic API)
+ * - claude / claude-auth / claude-passthrough: 调用 /v1/models (Anthropic API)
  * - codex / openai-compatible: 调用 /v1/models (OpenAI 兼容 API)
  * - gemini / gemini-cli: 调用 /v1beta/models (Google AI API)
  *
@@ -4624,7 +4624,11 @@ export async function fetchUpstreamModels(
     const timeoutMs = data.timeoutMs ?? UPSTREAM_FETCH_TIMEOUT_MS;
 
     // 根据供应商类型选择不同的 API
-    if (data.providerType === "claude" || data.providerType === "claude-auth") {
+    if (
+      data.providerType === "claude" ||
+      data.providerType === "claude-auth" ||
+      data.providerType === "claude-passthrough"
+    ) {
       return await fetchAnthropicModels(data, normalizedUrl, timeoutMs);
     }
 
