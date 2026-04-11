@@ -25,6 +25,12 @@ import {
   getEndpointFilterStats,
   getPreferredProviderEndpoints,
 } from "@/lib/provider-endpoints/endpoint-selector";
+import {
+  buildDebugBodyPreview,
+  buildDebugHeaderSnapshot,
+  isProviderRequestCompareDebugEnabled,
+  sanitizeDebugUrl,
+} from "@/lib/provider-debug";
 import { getGlobalAgentPool, getProxyAgentForProvider } from "@/lib/proxy-agent";
 import { SessionManager } from "@/lib/session-manager";
 import {
@@ -2486,6 +2492,23 @@ export class ProxyForwarder {
       });
     }
 
+    if (provider.providerType === "codex" && isProviderRequestCompareDebugEnabled()) {
+      logger.info("[ProviderDebug] Codex upstream request", {
+        providerId: provider.id,
+        providerName: provider.name,
+        requestUrl: sanitizeDebugUrl(proxyUrl),
+        providerUrl: sanitizeDebugUrl(provider.url),
+        method: session.method,
+        originalFormat: session.originalFormat,
+        isStreaming,
+        usingProxy: !!proxyConfig,
+        proxyUrl: proxyConfig?.proxyUrl ?? null,
+        http2Enabled: proxyConfig?.http2Enabled ?? enableHttp2,
+        headers: buildDebugHeaderSnapshot(processedHeaders),
+        bodyPreview: buildDebugBodyPreview(requestBody),
+      });
+    }
+
     (init as Record<string, unknown>).verbose = true;
 
     // ⭐ 始终使用容错流处理以减少 "TypeError: terminated" 错误
@@ -2520,6 +2543,18 @@ export class ProxyForwarder {
         headersReceivedMs: headersDuration,
         note: "Response timeout continues to monitor body reading",
       });
+      if (provider.providerType === "codex" && isProviderRequestCompareDebugEnabled()) {
+        logger.info("[ProviderDebug] Codex upstream response headers", {
+          providerId: provider.id,
+          providerName: provider.name,
+          requestUrl: sanitizeDebugUrl(proxyUrl),
+          status: response.status,
+          statusText: response.statusText,
+          contentType: response.headers.get("content-type"),
+          headerKeys: Array.from(response.headers.keys()),
+          headersReceivedMs: headersDuration,
+        });
+      }
       // ⚠️ 不要清除 responseTimeoutId！让它继续监控响应体读取
     } catch (fetchError) {
       // ⭐ fetch 失败：清除所有超时定时器

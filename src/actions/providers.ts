@@ -19,6 +19,12 @@ import {
 } from "@/lib/circuit-breaker";
 import { PROVIDER_GROUP, PROVIDER_TIMEOUT_DEFAULTS } from "@/lib/constants/provider.constants";
 import { logger } from "@/lib/logger";
+import {
+  buildDebugHeaderSnapshot,
+  buildDebugResponsePreview,
+  isProviderRequestCompareDebugEnabled,
+  sanitizeDebugUrl,
+} from "@/lib/provider-debug";
 import { PROVIDER_BATCH_PATCH_ERROR_CODES } from "@/lib/provider-batch-patch-error-codes";
 import {
   buildProviderBatchApplyUpdates,
@@ -4656,17 +4662,41 @@ async function fetchOpenAIModels(
   timeoutMs: number
 ): Promise<FetchUpstreamModelsResult> {
   const url = `${normalizedUrl}/v1/models`;
+  const requestHeaders = { Authorization: `Bearer ${data.apiKey}` };
 
   try {
+    if (isProviderRequestCompareDebugEnabled()) {
+      logger.info("[ProviderDebug] Fetch upstream models request", {
+        providerType: data.providerType,
+        baseUrl: sanitizeDebugUrl(normalizedUrl),
+        requestUrl: sanitizeDebugUrl(url),
+        proxyUrl: data.proxyUrl ? sanitizeDebugUrl(data.proxyUrl) : null,
+        timeoutMs,
+        headers: buildDebugHeaderSnapshot(requestHeaders),
+      });
+    }
+
     const response = await executeProxiedFetch(
       {
         proxyUrl: data.proxyUrl ?? null,
         proxyFallbackToDirect: data.proxyFallbackToDirect ?? false,
       },
       url,
-      { Authorization: `Bearer ${data.apiKey}` },
+      requestHeaders,
       timeoutMs
     );
+
+    if (isProviderRequestCompareDebugEnabled()) {
+      const responsePreview = await response.clone().text().catch(() => "(unavailable)");
+      logger.info("[ProviderDebug] Fetch upstream models response", {
+        providerType: data.providerType,
+        requestUrl: sanitizeDebugUrl(url),
+        status: response.status,
+        statusText: response.statusText,
+        contentType: response.headers.get("content-type"),
+        responsePreview: buildDebugResponsePreview(responsePreview),
+      });
+    }
 
     if (!response.ok) {
       return handleHttpError(response, await response.text(), "fetchOpenAIModels");
@@ -4680,6 +4710,16 @@ async function fetchOpenAIModels(
 
     return buildSuccessResult(result.data.map((m) => m.id).sort(), "fetchOpenAIModels");
   } catch (error) {
+    if (isProviderRequestCompareDebugEnabled()) {
+      logger.warn("[ProviderDebug] Fetch upstream models failed", {
+        providerType: data.providerType,
+        baseUrl: sanitizeDebugUrl(normalizedUrl),
+        requestUrl: sanitizeDebugUrl(url),
+        proxyUrl: data.proxyUrl ? sanitizeDebugUrl(data.proxyUrl) : null,
+        headers: buildDebugHeaderSnapshot(requestHeaders),
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    }
     return handleFetchException(error, "fetchOpenAIModels");
   }
 }

@@ -7,6 +7,15 @@ let sdk: NodeSDK | null = null;
 let spanProcessor: LangfuseSpanProcessor | null = null;
 let initialized = false;
 
+async function importOptionalModule<T>(specifier: string): Promise<T> {
+  // Keep optional Langfuse-only modules out of Turbopack's static resolution path.
+  const dynamicImport = new Function(
+    "moduleSpecifier",
+    "return import(moduleSpecifier)"
+  ) as (moduleSpecifier: string) => Promise<T>;
+  return dynamicImport(specifier);
+}
+
 export function isLangfuseEnabled(): boolean {
   return !!(process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY);
 }
@@ -38,7 +47,9 @@ export async function initLangfuse(): Promise<void> {
     const samplerConfig =
       sampleRate < 1.0
         ? await (async () => {
-            const { TraceIdRatioBasedSampler } = await import("@opentelemetry/sdk-trace-base");
+            const { TraceIdRatioBasedSampler } = await importOptionalModule<
+              typeof import("@opentelemetry/sdk-trace-base")
+            >("@opentelemetry/sdk-trace-base");
             return { sampler: new TraceIdRatioBasedSampler(sampleRate) };
           })()
         : {};
@@ -58,7 +69,9 @@ export async function initLangfuse(): Promise<void> {
     });
 
     if (process.env.LANGFUSE_DEBUG === "true") {
-      const { configureGlobalLogger, LogLevel } = await import("@langfuse/core");
+      const { configureGlobalLogger, LogLevel } = await importOptionalModule<
+        typeof import("@langfuse/core")
+      >("@langfuse/core");
       configureGlobalLogger({ level: LogLevel.DEBUG });
     }
   } catch (error) {

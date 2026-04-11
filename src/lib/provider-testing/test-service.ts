@@ -9,6 +9,14 @@
  */
 
 import { createProxyAgentForProvider, type ProviderProxyConfig } from "@/lib/proxy-agent";
+import {
+  buildDebugBodyPreview,
+  buildDebugHeaderSnapshot,
+  buildDebugResponsePreview,
+  isProviderRequestCompareDebugEnabled,
+  sanitizeDebugUrl,
+} from "@/lib/provider-debug";
+import { logger } from "@/lib/logger";
 import { getPreset, getPresetPayload } from "./presets";
 import type {
   ProviderTestConfig,
@@ -103,6 +111,18 @@ export async function executeProviderTest(config: ProviderTestConfig): Promise<P
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
+      if (isProviderRequestCompareDebugEnabled()) {
+        logger.info("[ProviderDebug] Provider test request", {
+          providerType: config.providerType,
+          requestUrl: sanitizeDebugUrl(url),
+          proxyUrl: config.proxyUrl ? sanitizeDebugUrl(config.proxyUrl) : null,
+          usedProxy,
+          timeoutMs,
+          headers: buildDebugHeaderSnapshot(headers),
+          bodyPreview: buildDebugBodyPreview(body),
+        });
+      }
+
       // Execute request
       const fetchOptions: RequestInit & { dispatcher?: unknown } = {
         method: "POST",
@@ -121,6 +141,18 @@ export async function executeProviderTest(config: ProviderTestConfig): Promise<P
       const responseBody = await response.text();
       const latencyMs = Date.now() - startTime;
       const _contentType = response.headers.get("content-type") || undefined;
+
+      if (isProviderRequestCompareDebugEnabled()) {
+        logger.info("[ProviderDebug] Provider test response", {
+          providerType: config.providerType,
+          requestUrl: sanitizeDebugUrl(url),
+          status: response.status,
+          statusText: response.statusText,
+          contentType: _contentType ?? null,
+          latencyMs,
+          responsePreview: buildDebugResponsePreview(responseBody),
+        });
+      }
 
       // Tier 1: HTTP Status validation
       const httpResult = classifyHttpStatus(response.status, latencyMs, slowThresholdMs);
@@ -176,6 +208,19 @@ export async function executeProviderTest(config: ProviderTestConfig): Promise<P
     }
   } catch (error) {
     const latencyMs = Date.now() - startTime;
+
+    if (isProviderRequestCompareDebugEnabled()) {
+      logger.warn("[ProviderDebug] Provider test request failed", {
+        providerType: config.providerType,
+        requestUrl: sanitizeDebugUrl(url),
+        proxyUrl: config.proxyUrl ? sanitizeDebugUrl(config.proxyUrl) : null,
+        usedProxy,
+        latencyMs,
+        headers: buildDebugHeaderSnapshot(headers),
+        bodyPreview: buildDebugBodyPreview(body),
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    }
 
     // Classify error type
     const { subStatus, errorType, errorMessage } = classifyError(error);
